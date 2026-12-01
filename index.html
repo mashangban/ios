@@ -85,7 +85,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
     <label for="p2">第三行 · 公司 / 联系方式</label>
     <input id="p2" type="text" maxlength="10" autocomplete="off" placeholder="公司 / 联系方式">
     <button class="btn" id="btnProfile">保存三行资料</button>
-    <p class="hint">每行最多 10 个字，和安卓 App 的限制一致；清空后保存会清掉设备上对应那一行。设备「我的信息」页短按 OK 会显示由这三行生成的联系人二维码，手机扫码即可保存 vCard。</p>
+    <p class="hint">每行最多 10 个字，和安卓 App 的限制一致；清空后保存会清掉设备上对应那一行。设备「我的信息」页短按 OK 会显示由这三行生成的联系人二维码，手机扫码即可保存 vCard；如果在下面「我的二维码」里传过自己的码，则显示你传的那张。</p>
   </div>
 
   <div class="card">
@@ -102,6 +102,22 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
     <button class="btn" id="btnAvatar" disabled>发送头像到工牌</button>
     <progress id="avatarBar" value="0" max="100" style="display:none"></progress>
     <p class="hint">发送约 20 秒，期间不要锁屏、不要切走 Bluefy。设备收到后会用照片替换姓名首字。</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="dot"></span>我的二维码</h2>
+    <div class="avatar">
+      <canvas id="qrPreview" width="200" height="200" style="width:150px;height:150px"></canvas>
+      <div class="meta" id="qrMeta">还没选图。选一张微信或名片二维码截图，页面会裁到码本身、转成黑白再发。</div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="btn plain file" style="margin:0">选择二维码图
+        <input id="qrFile" type="file" accept="image/*">
+      </label>
+    </div>
+    <button class="btn" id="btnQr" disabled>发送二维码到工牌</button>
+    <progress id="qrBar" value="0" max="100" style="display:none"></progress>
+    <p class="hint">发送十几秒。发完在设备「我的信息」页短按 OK 就能看到这张码；想换回三行资料生成的名片码，在二维码页长按下键即可。</p>
   </div>
 
   <div class="card">
@@ -136,7 +152,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
     <div class="log" id="log">等待操作…</div>
     <details>
       <summary>协议与限制</summary>
-      <p class="hint">服务 7c5a1001-…；写特征 7c5a1002-…；帧版本 3；资料/天气/头像均走一次 BLE 写，设备端不做分片重组。头像按 100 字节原始像素分块，共 185 帧。页面本身不上传任何资料，只请求 Open-Meteo 取天气。</p>
+      <p class="hint">服务 7c5a1001-…；写特征 7c5a1002-…；帧版本 3；资料/天气/头像均走一次 BLE 写，设备端不做分片重组。头像按 100 字节原始像素分块，共 185 帧；二维码按 100 字节单色位图分块，共 50 帧。页面本身不上传任何资料，只请求 Open-Meteo 取天气。</p>
     </details>
   </div>
 
@@ -150,19 +166,20 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
       <button type="button" class="modal-close" id="btnPrivacyClose" aria-label="关闭">×</button>
     </div>
     <div class="modal-body">
-      <p>本页是「码上办」的 iPhone 蓝牙配置页，更新日期：2026-11-12。它只负责把你在页面上填写的内容通过蓝牙写到你自己配对的设备，不建立账号，也不把资料上传到我们的服务器。</p>
+      <p>本页是「码上办」的 iPhone 蓝牙配置页，更新日期：2026-12-01。它只负责把你在页面上填写的内容通过蓝牙写到你自己配对的设备，不建立账号，也不把资料上传到我们的服务器。</p>
       <h4>一、页面会处理哪些信息</h4>
       <p>· 工牌资料：姓名、职位/部门、公司/联系方式，最多三行。只在页面内存中处理，点保存后通过蓝牙发到设备。</p>
+      <p>· 我的二维码：只有你主动选择二维码图片时才读取你选中的那一张，在手机本地裁成 200×200 黑白图，再通过蓝牙分帧发到设备显示，不上传。</p>
       <p>· 工牌头像：只有你主动选择照片时才读取你选的那一张；在手机本地居中裁成 96×96，再通过蓝牙分帧发到设备，不上传。</p>
       <p>· 天气与空气：只有你点「同步天气」时，页面才用所选城市的经纬度向 Open-Meteo 请求未来三天天气和逐日空气质量，再把结果写到设备；不发送姓名、头像或其他页面内容。</p>
       <p>· 时间：只读取手机当前时间，用于给设备对时。</p>
       <p>· 设备设置：免打扰时段、倒数日名称和日期，只在页面内存中处理，点保存后通过蓝牙写到设备，不上传。</p>
       <h4>二、不处理的信息</h4>
-      <p>页面不读取通知、短信、联系人、通话记录、相册、摄像头、定位或键盘输入；没有登录、没有 Cookie、没有广告、没有统计 SDK，也不保存你的填写内容。</p>
+      <p>页面不读取通知、短信、联系人、通话记录、摄像头、定位或键盘输入，也不会浏览你的相册；只有你主动点选头像或二维码图时，才读取你选中的那一张。没有登录、没有 Cookie、没有广告、没有统计 SDK，也不保存你的填写内容。</p>
       <h4>三、托管与访问日志</h4>
       <p>本页由 GitHub Pages 静态托管。GitHub 可能按自身政策记录访问日志（如 IP、浏览器类型），用于安全与运行统计；本页本身不接入任何统计工具。</p>
       <h4>四、你的选择</h4>
-      <p>你可以随时不填写、不发送；关闭页面即停止本次操作。设备上的资料和头像可用安卓 App 或本页重新覆盖；清除设备数据请按设备端说明操作。对隐私有疑问，可在社区玩法评论区留言。</p>
+      <p>你可以随时不填写、不发送；关闭页面即停止本次操作。设备上的资料、头像和二维码图可用安卓 App 或本页重新覆盖；清除设备数据请按设备端说明操作。对隐私有疑问，可在社区玩法评论区留言。</p>
       <p>本页不面向 13 岁以下儿童。页面或固件更新时，本政策会同步更新。</p>
     </div>
   </div>
@@ -183,6 +200,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
   const OP_DND          = 21;
   const OP_COUNTDOWN    = 22;
   const OP_WEATHER3     = 23;
+  const OP_QR           = 24;
   const CD_COUNT        = 8;
 
   const CITIES = [
@@ -214,6 +232,11 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
   const preview = el('preview');
   const avatarMeta = el('avatarMeta');
   const avatarBar = el('avatarBar');
+  const qrFileInput = el('qrFile');
+  const qrPreview = el('qrPreview');
+  const qrMeta = el('qrMeta');
+  const qrBar = el('qrBar');
+  const btnQr = el('btnQr');
   const citySel = el('city');
   const privacyModal = el('privacyModal');
   const btnPrivacy = el('btnPrivacy');
@@ -224,6 +247,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
   let queue = Promise.resolve();
   let connected = false;
   let avatarBytes = null;
+  let qrBytes = null;
 
   CITIES.forEach(([name], i) => {
     const o = document.createElement('option');
@@ -264,6 +288,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
     btnDisconnect.disabled = !on;
     btnProfile.disabled = !on;
     btnAvatar.disabled = !on || !avatarBytes;
+    btnQr.disabled = !on || !qrBytes;
     btnWeather.disabled = !on;
     btnTime.disabled = !on;
     btnDnd.disabled = !on;
@@ -511,6 +536,160 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
       log('这张图读不出来，换 JPG/PNG 试试', 'bad');
     };
     img.src = url;
+  });
+
+  // 自定义二维码：把截图裁到码本身，按模块重绘成 200×200 单色位图（1=黑，每字节最高位在最左）。
+  function drawQrPreview(img) {
+    const CW = img.naturalWidth, CH = img.naturalHeight;
+    if (!CW || !CH) throw new Error('这张图读不出来');
+    const scale = Math.min(1, 600 / Math.max(CW, CH));
+    const ow = Math.max(1, Math.round(CW * scale));
+    const oh = Math.max(1, Math.round(CH * scale));
+    const off = document.createElement('canvas');
+    off.width = ow; off.height = oh;
+    const octx = off.getContext('2d', { willReadFrequently: true });
+    octx.imageSmoothingEnabled = true;
+    octx.drawImage(img, 0, 0, ow, oh);
+    const d = octx.getImageData(0, 0, ow, oh).data;
+    const gray = new Uint8Array(ow * oh);
+    let minV = 255;
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      const v = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0;
+      gray[p] = v;
+      if (v < minV) minV = v;
+    }
+    // 边框平均亮度当背景，跟最暗处取中点做阈值
+    let sum = 0, cnt = 0;
+    for (let x = 0; x < ow; x += Math.max(1, Math.floor(ow / 40))) { sum += gray[x] + gray[(oh - 1) * ow + x]; cnt += 2; }
+    for (let y = 0; y < oh; y += Math.max(1, Math.floor(oh / 40))) { sum += gray[y * ow] + gray[y * ow + ow - 1]; cnt += 2; }
+    const bg = cnt ? sum / cnt : 255;
+    const th = Math.min(220, Math.max(24, (bg + minV) / 2));
+
+    let x0 = ow, y0 = oh, x1 = -1, y1 = -1;
+    for (let y = 0; y < oh; y++) {
+      const base = y * ow;
+      for (let x = 0; x < ow; x++) {
+        if (gray[base + x] < th) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      }
+    }
+    if (x1 < 0 || y1 < 0) throw new Error('这张图里没找到黑白码');
+
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    // 黑底白码：码区四条边多数偏暗就整体反相
+    let edgeDark = 0, edgeTotal = 0;
+    for (let i = 0; i < bw; i++) {
+      edgeTotal += 2;
+      if (gray[y0 * ow + x0 + i] < th) edgeDark++;
+      if (gray[y1 * ow + x0 + i] < th) edgeDark++;
+    }
+    for (let i = 0; i < bh; i++) {
+      edgeTotal += 2;
+      if (gray[(y0 + i) * ow + x0] < th) edgeDark++;
+      if (gray[(y0 + i) * ow + x1] < th) edgeDark++;
+    }
+    const invert = edgeDark > edgeTotal / 2;
+    const isBlack = (xx, yy) => {
+      const v = gray[yy * ow + xx];
+      return invert ? v >= th : v < th;
+    };
+
+    // 左上角定位框正好 7 个模块宽，用它反推一个模块占多少像素
+    let run = 0;
+    while (run < bw && isBlack(x0 + run, y0)) run++;
+    if (run < 7) throw new Error('左上角没找到定位框，换一张清晰的二维码截图');
+    const modulePx = run / 7;
+    const nw = bw / modulePx, nh = bh / modulePx;
+    const refN = Math.min(nw, nh);
+    let best = 0, bestDiff = 1e9;
+    for (let cand = 21; cand <= 177; cand += 4) {
+      if (Math.abs(cand - nw) <= 1.5 || Math.abs(cand - nh) <= 1.5) {
+        const d = Math.abs(cand - refN);
+        if (d < bestDiff) { bestDiff = d; best = cand; }
+      }
+    }
+    if (!best) throw new Error('模块数对不上，尽量只截二维码主体');
+
+    // 按模块中心采样重画成 200×200：每个模块取整数像素宽，边缘不糊、扫得出来
+    const ctx = qrPreview.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, 200, 200);
+    ctx.fillStyle = '#000000';
+    const codeSide = Math.min(bw, bh);
+    const modPx = Math.floor(200 / best);
+    const offPx = Math.floor((200 - best * modPx) / 2);
+    for (let y = 0; y < best; y++) {
+      const cy = y0 + Math.min(bh - 1, Math.floor((y + 0.5) * codeSide / best));
+      for (let x = 0; x < best; x++) {
+        const cx = x0 + Math.min(bw - 1, Math.floor((x + 0.5) * codeSide / best));
+        if (!isBlack(cx, cy)) continue;
+        ctx.fillRect(offPx + x * modPx, offPx + y * modPx, modPx, modPx);
+      }
+    }
+
+    // 预览画的就是要发的位图：直接读画布，避免预览和发送两侧算法不一致
+    const px = ctx.getImageData(0, 0, 200, 200).data;
+    const bits = new Uint8Array(5000);
+    for (let y = 0; y < 200; y++) {
+      const rowBase = y * 25;
+      for (let x = 0; x < 200; x++) {
+        const q = (y * 200 + x) * 4;
+        if (px[q] < 128) bits[rowBase + (x >> 3)] |= (0x80 >> (x & 7));
+      }
+    }
+    qrBytes = bits;
+    qrMeta.textContent = `已裁成 200×200 黑白图，共 ${bits.length} 字节，分 50 帧发送。`;
+    btnQr.disabled = !connected;
+    log('二维码预览就绪');
+  }
+
+  qrFileInput.addEventListener('change', () => {
+    const file = qrFileInput.files && qrFileInput.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try { drawQrPreview(img); }
+      catch (e) {
+        log('二维码处理失败：' + (e.message || e), 'bad');
+        qrMeta.textContent = '处理失败：' + (e.message || e);
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      log('这张图读不出来，换 JPG/PNG 试试', 'bad');
+    };
+    img.src = url;
+  });
+
+  async function sendQr() {
+    if (!qrBytes) throw new Error('还没选二维码图');
+    const total = Math.ceil(qrBytes.length / 100);
+    qrBar.style.display = 'block';
+    qrBar.value = 0;
+    qrBar.max = total;
+    for (let i = 0; i < total; i++) {
+      const from = i * 100;
+      const chunk = qrBytes.subarray(from, Math.min(qrBytes.length, from + 100));
+      await send(OP_QR, 0, `${i},${total},${b64(chunk)}`);
+      qrBar.value = i + 1;
+      if (i % 10 === 0) qrMeta.textContent = `正在发送 ${i + 1}/${total} 帧…`;
+    }
+    qrMeta.textContent = `已发完 ${total} 帧。设备「我的信息」页短按 OK 就能看到。`;
+    log('二维码发送完成');
+  }
+
+  btnQr.addEventListener('click', async () => {
+    if (!connected || !qrBytes) return;
+    btnQr.disabled = true;
+    try { await sendQr(); }
+    catch (e) { log('二维码发送失败：' + (e.message || e), 'bad'); }
+    finally { btnQr.disabled = false; qrBar.style.display = 'none'; }
   });
 
   function b64(bytes) {
