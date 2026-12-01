@@ -124,22 +124,11 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
       <option value="1,1,7">01:00–07:00</option>
     </select>
     <button class="btn" id="btnDnd" disabled>下发免打扰</button>
-    <p class="hint">只影响工牌的提示音和弹窗，通知仍会记录；不会改 iPhone 系统勿扰。</p>
+    <p class="hint">目前只压提示音；通知仍会记录，新消息浮层仍可能出现，也不会改 iPhone 系统勿扰。</p>
     <hr>
-    <label for="cd0n">倒数日 1 · 名称</label>
-    <input id="cd0n" type="text" maxlength="10" autocomplete="off" placeholder="例如：生日、年会">
-    <label for="cd0d">倒数日 1 · 日期</label>
-    <input id="cd0d" type="date">
-    <label for="cd1n">倒数日 2 · 名称</label>
-    <input id="cd1n" type="text" maxlength="10" autocomplete="off" placeholder="可留空">
-    <label for="cd1d">倒数日 2 · 日期</label>
-    <input id="cd1d" type="date">
-    <label for="cd2n">倒数日 3 · 名称</label>
-    <input id="cd2n" type="text" maxlength="10" autocomplete="off" placeholder="可留空">
-    <label for="cd2d">倒数日 3 · 日期</label>
-    <input id="cd2d" type="date">
+    <div id="cdFields"></div>
     <button class="btn" id="btnCountdown" disabled>保存倒数日</button>
-    <p class="hint">设备只算「还有几天 / 就是今天 / 已过几天」，不改手机日历；名称和日期只在页面内存中处理，点保存才写到工牌。</p>
+    <p class="hint">最多 8 条；名称最长 5 个汉字或 15 个字母；生日、纪念日可设为每年重复。一次性日期显示剩余/已过天数，每年日期会自动滚到下一次。名称和日期只在当前页面处理，点保存才写到工牌。</p>
   </div>
 
   <div class="card">
@@ -194,6 +183,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
   const OP_DND          = 21;
   const OP_COUNTDOWN    = 22;
   const OP_WEATHER3     = 23;
+  const CD_COUNT        = 8;
 
   const CITIES = [
     ['北京', 39.90, 116.41], ['上海', 31.23, 121.47], ['广州', 23.13, 113.26],
@@ -241,6 +231,18 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
     citySel.appendChild(o);
   });
   citySel.value = '3';
+
+  el('cdFields').innerHTML = Array.from({ length: CD_COUNT }, (_, i) => `
+    <label for="cd${i}n">倒数日 ${i + 1} · 名称</label>
+    <input id="cd${i}n" type="text" maxlength="10" autocomplete="off" placeholder="${i === 0 ? '例如：生日、年会、旅行' : '可留空'}">
+    <label for="cd${i}d">倒数日 ${i + 1} · 日期</label>
+    <input id="cd${i}d" type="date">
+    <label for="cd${i}r">每年重复</label>
+    <select id="cd${i}r">
+      <option value="0">一次性日期</option>
+      <option value="1">每年重复（生日 / 纪念日）</option>
+    </select>
+  `).join('');
 
   function log(msg, kind) {
     const t = new Date().toTimeString().slice(0, 8);
@@ -433,22 +435,27 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
   async function saveDnd() {
     const [on, from, to] = dndPreset.value.split(',').map(Number);
     await send(OP_DND, 0, `${on},${from},${to}`);
-    log('免打扰已下发；通知仍会记录，只压提示音和弹窗');
+    log('免打扰已下发；目前只压提示音，通知仍入库且浮层仍可能出现');
   }
 
   async function saveCountdown() {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < CD_COUNT; i++) {
       const name = el(`cd${i}n`).value.trim();
       const date = el(`cd${i}d`).value.trim();
+      const repeat = Number(el(`cd${i}r`).value || 0);
       if (!name && !date) {
-        await send(OP_COUNTDOWN, 0, `${i},0,`);
+        await send(OP_COUNTDOWN, 0, `${i},0,0,`);
         continue;
       }
       if (!name || !date) throw new Error(`倒数日 ${i + 1} 名称和日期要同时填`);
+      if (new TextEncoder().encode(name).length > 15) {
+        throw new Error(`倒数日 ${i + 1} 名称最长 5 个汉字或 15 个字母`);
+      }
+      if (repeat !== 0 && repeat !== 1) throw new Error(`倒数日 ${i + 1} 的重复方式不正确`);
       const day = localEpochDay(date);
-      await send(OP_COUNTDOWN, 0, `${i},${day},${name}`);
+      await send(OP_COUNTDOWN, 0, `${i},${day},${repeat},${name}`);
     }
-    log('倒数日已发送；工牌按本机日期计算剩余天数');
+    log('倒数日已发送；每年日期会自动滚到下一次');
   }
 
   btnDnd.addEventListener('click', async () => {
